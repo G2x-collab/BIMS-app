@@ -21,11 +21,12 @@ import { apiRequest } from "@/lib/query-client";
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { login, isLoggedIn, restoreSession } = useAuth();
-  const [uid, setUid] = useState("");
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [restoringSession, setRestoringSession] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -41,8 +42,16 @@ export default function LoginScreen() {
   }, [isLoggedIn, restoringSession]);
 
   const handleLogin = async () => {
-    if (!uid.trim() || !phone.trim()) {
-      setError("Please enter both Student UID and Phone Number");
+    if (!email.trim()) {
+      setError("Please enter your email address");
+      return;
+    }
+    if (!password.trim()) {
+      setError("Please enter your 8-digit password");
+      return;
+    }
+    if (password.trim().length !== 8) {
+      setError("Password must be exactly 8 digits");
       return;
     }
 
@@ -51,8 +60,8 @@ export default function LoginScreen() {
 
     try {
       const res = await apiRequest("POST", "/api/auth/login", {
-        uid: uid.trim(),
-        phone: phone.trim(),
+        email: email.trim().toLowerCase(),
+        password: password.trim(),
       });
       const data = await res.json();
       await login(data);
@@ -62,7 +71,7 @@ export default function LoginScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const msg = err?.message || "Login failed";
       if (msg.includes("401")) {
-        setError("Invalid Student UID or Phone Number");
+        setError("Invalid email or password");
       } else {
         setError("Connection error. Please try again.");
       }
@@ -110,57 +119,70 @@ export default function LoginScreen() {
         <View style={styles.formSection}>
           <Text style={styles.welcomeText}>Welcome, Parent</Text>
           <Text style={styles.instructionText}>
-            Enter your child's Student ID and your registered phone number to
-            access attendance records.
+            Sign in with your registered email and 8-digit password to view your child's attendance.
           </Text>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Student ID Card (UID)</Text>
+            <Text style={styles.label}>Email Address</Text>
             <View style={styles.inputWrapper}>
               <Ionicons
-                name="card-outline"
+                name="mail-outline"
                 size={20}
                 color={Colors.light.textSecondary}
                 style={styles.inputIcon}
               />
               <TextInput
                 style={styles.input}
-                placeholder="Enter Student UID"
+                placeholder="Enter your email"
                 placeholderTextColor="#999"
-                value={uid}
+                value={email}
                 onChangeText={(text) => {
-                  setUid(text);
+                  setEmail(text);
                   setError("");
                 }}
-                autoCapitalize="characters"
+                keyboardType="email-address"
+                autoCapitalize="none"
                 autoCorrect={false}
-                testID="uid-input"
+                testID="email-input"
               />
             </View>
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Registered Parent Phone</Text>
+            <Text style={styles.label}>Password (8 Digits)</Text>
             <View style={styles.inputWrapper}>
               <Ionicons
-                name="call-outline"
+                name="lock-closed-outline"
                 size={20}
                 color={Colors.light.textSecondary}
                 style={styles.inputIcon}
               />
               <TextInput
                 style={styles.input}
-                placeholder="Enter Phone Number"
+                placeholder="Enter 8-digit password"
                 placeholderTextColor="#999"
-                value={phone}
+                value={password}
                 onChangeText={(text) => {
-                  setPhone(text);
+                  const digits = text.replace(/[^0-9]/g, "").slice(0, 8);
+                  setPassword(digits);
                   setError("");
                 }}
-                keyboardType="phone-pad"
+                keyboardType="number-pad"
+                secureTextEntry={!showPassword}
+                maxLength={8}
                 autoCorrect={false}
-                testID="phone-input"
+                testID="password-input"
               />
+              <Pressable
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={10}
+              >
+                <Ionicons
+                  name={showPassword ? "eye-off-outline" : "eye-outline"}
+                  size={20}
+                  color={Colors.light.textSecondary}
+                />
+              </Pressable>
             </View>
           </View>
 
